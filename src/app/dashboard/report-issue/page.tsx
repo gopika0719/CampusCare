@@ -11,9 +11,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormStatus } from "react-dom";
 import { reportIssueAction } from "./actions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useActionState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
@@ -28,7 +28,7 @@ function SubmitButton() {
 }
 
 export default function ReportIssuePage() {
-  const [state, formAction] = useFormState(reportIssueAction, initialState);
+  const [state, formAction] = useActionState(reportIssueAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
