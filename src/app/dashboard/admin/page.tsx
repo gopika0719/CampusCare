@@ -40,6 +40,7 @@ import type { ChartConfig } from "@/components/ui/chart";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, doc, updateDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import { format } from 'date-fns';
 
 const chartConfig: ChartConfig = {
   value: {
@@ -148,7 +149,7 @@ export default function AdminPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Complaint ID</TableHead>
+                  <TableHead>Complaint No</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
@@ -165,7 +166,7 @@ export default function AdminPage() {
                 )}
                 {complaints && complaints.map((complaint) => (
                   <TableRow key={complaint.id}>
-                    <TableCell className="font-medium">{complaint.id}</TableCell>
+                    <TableCell className="font-medium">{complaint.complaintNo}</TableCell>
                     <TableCell>{complaint.category}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(complaint.status)}>
@@ -173,7 +174,7 @@ export default function AdminPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {complaint.createdAt ? new Date(complaint.createdAt.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
+                      {complaint.createdAt ? format(new Date(complaint.createdAt.seconds * 1000), 'dd MMM yyyy') : 'N/A'}
                     </TableCell>
                     <TableCell>
                        <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(complaint)}>Update</Button>

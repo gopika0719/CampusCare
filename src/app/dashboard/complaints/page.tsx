@@ -1,7 +1,6 @@
 
 "use client";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -18,15 +17,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Complaint } from "@/lib/types";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { useUser, useCollection, useMemoFirebase } from "@/firebase";
+import { useUser, useCollection, useMemoFirebase, useFirestore } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { db } from "@/firebase/client";
+import { format } from 'date-fns';
 
 export default function ComplaintsPage() {
   const { user } = useUser();
+  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -34,9 +32,9 @@ export default function ComplaintsPage() {
   }, []);
 
   const complaintsQuery = useMemoFirebase(() => {
-    if (!user || !db) return null;
-    return query(collection(db, `complaints`), where("uid", "==", user.uid));
-  }, [db, user]);
+    if (!user || !firestore) return null;
+    return query(collection(firestore, `complaints`), where("userId", "==", user.uid));
+  }, [firestore, user]);
 
   const { data: userComplaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
@@ -69,19 +67,16 @@ export default function ComplaintsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
+              <TableHead>Complaint No</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
              {isLoading && (
                 <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
+                    <TableCell colSpan={4} className="text-center h-24">
                         Loading your complaints...
                     </TableCell>
                 </TableRow>
@@ -89,7 +84,7 @@ export default function ComplaintsPage() {
             {userComplaints && userComplaints.length > 0 ? (
                 userComplaints.map((complaint) => (
                     <TableRow key={complaint.id}>
-                        <TableCell className="font-medium">{complaint.id}</TableCell>
+                        <TableCell className="font-medium">{complaint.complaintNo}</TableCell>
                         <TableCell>{complaint.category}</TableCell>
                         <TableCell>
                         <Badge variant={getStatusVariant(complaint.status)}>
@@ -97,19 +92,14 @@ export default function ComplaintsPage() {
                         </Badge>
                         </TableCell>
                         <TableCell>
-                        {complaint.createdAt ? new Date(complaint.createdAt.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                            <Button variant="ghost" size="icon" asChild>
-                                <Link href="#"><ArrowRight className="h-4 w-4" /></Link>
-                            </Button>
+                          {complaint.createdAt ? format(new Date(complaint.createdAt.seconds * 1000), 'dd MMM yyyy') : 'N/A'}
                         </TableCell>
                     </TableRow>
                 ))
             ) : (
                 !isLoading && (
                     <TableRow>
-                        <TableCell colSpan={5} className="text-center h-24">
+                        <TableCell colSpan={4} className="text-center h-24">
                             You haven't reported any issues yet.
                         </TableCell>
                     </TableRow>

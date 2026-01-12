@@ -43,11 +43,11 @@ export default function AdminLoginPage() {
     if (!isUserLoading && user) {
         const checkAdmin = async () => {
           if (!firestore) return;
-          const adminDocRef = doc(firestore, 'admins', user.uid);
+          const userDocRef = doc(firestore, 'users', user.uid);
           try {
-            const adminDocSnap = await getDoc(adminDocRef);
+            const userDocSnap = await getDoc(userDocRef);
 
-            if (adminDocSnap.exists()) {
+            if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
               toast({
                 title: "Success",
                 description: "Admin login successful.",

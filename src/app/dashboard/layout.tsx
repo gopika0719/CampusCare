@@ -26,11 +26,12 @@ import {
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
 import { AppHeader } from "@/components/app-header";
-import { useUser, useAuth, useFirestore } from "@/firebase";
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { useEffect, useMemo, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { UserProfile } from "@/lib/types";
 
 const allMenuItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard", role: "user" },
@@ -47,59 +48,40 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const firestore = useFirestore();
 
-    const [isAdmin, setIsAdmin] = useState(false);
-    const [isCheckingRole, setIsCheckingRole] = useState(true);
+    const userProfileRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [user, firestore]);
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
     useEffect(() => {
-        const checkRoleAndRedirect = async () => {
-            if (isUserLoading) {
-                return; // Wait until user object is available
-            }
+        if (isUserLoading || isProfileLoading) {
+            return; 
+        }
     
-            if (!user) {
-                // If not logged in, redirect to the appropriate login page
-                if (pathname.startsWith('/dashboard/admin')) {
-                    router.push('/admin-login');
-                } else {
-                    router.push('/login');
-                }
-                return;
+        if (!user) {
+            if (pathname.startsWith('/dashboard/admin')) {
+                router.push('/admin-login');
+            } else {
+                router.push('/login');
             }
-    
-            // User is logged in, now check their role
-            if (!firestore) {
-                setIsCheckingRole(false);
-                return;
-            }
-    
-            try {
-                const adminDocRef = doc(firestore, 'admins', user.uid);
-                const adminDocSnap = await getDoc(adminDocRef);
-                const userIsAdmin = adminDocSnap.exists();
-                
-                setIsAdmin(userIsAdmin);
-    
-                // If trying to access admin page without admin role, redirect
-                if (pathname.startsWith('/dashboard/admin') && !userIsAdmin) {
-                    router.push('/dashboard');
-                }
-            } catch (error) {
-                console.error("Error checking admin status:", error);
-                // Redirect to user dashboard on error
-                if (pathname.startsWith('/dashboard/admin')) {
-                    router.push('/dashboard');
-                }
-            } finally {
-                setIsCheckingRole(false);
-            }
-        };
+            return;
+        }
 
-        checkRoleAndRedirect();
+        const isAdmin = userProfile?.role === 'admin';
+        
+        if (pathname.startsWith('/dashboard/admin') && !isAdmin) {
+            router.push('/dashboard');
+        }
 
-    }, [user, isUserLoading, router, pathname, firestore]);
+        if (pathname.startsWith('/dashboard') && isAdmin && !pathname.startsWith('/dashboard/admin')) {
+             router.push('/dashboard/admin');
+        }
+
+    }, [user, isUserLoading, userProfile, isProfileLoading, router, pathname]);
 
 
-    if (isUserLoading || isCheckingRole) {
+    if (isUserLoading || isProfileLoading) {
         return (
              <div className="flex h-screen w-screen items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
@@ -124,32 +106,19 @@ export default function DashboardLayout({
   const auth = useAuth();
   const router = useRouter();
   const firestore = useFirestore();
-
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
       setMounted(true);
   }, []);
 
-  useEffect(() => {
-    const checkAdmin = async () => {
-      if(user && firestore) {
-        setIsCheckingAdmin(true);
-        const adminDocRef = doc(firestore, 'admins', user.uid);
-        const adminDoc = await getDoc(adminDocRef);
-        setIsAdmin(adminDoc.exists());
-        setIsCheckingAdmin(false);
-      } else {
-        setIsAdmin(false);
-        setIsCheckingAdmin(false);
-      }
-    };
-    checkAdmin();
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
   }, [user, firestore]);
 
-
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  
   const handleLogout = async () => {
     if(!auth) return;
     await signOut(auth);
@@ -157,14 +126,12 @@ export default function DashboardLayout({
   };
 
   const menuItems = useMemo(() => {
-    if (isCheckingAdmin) return [];
-    if (isAdmin) {
-      // Show only Admin dashboard link for admins
+    if (isProfileLoading) return [];
+    if (userProfile?.role === 'admin') {
       return allMenuItems.filter(item => item.role === 'admin');
     }
-    // Filter out admin-only links for regular users
     return allMenuItems.filter(item => item.role === 'user');
-  }, [isAdmin, isCheckingAdmin]);
+  }, [userProfile, isProfileLoading]);
   
   if (!mounted) {
     return null;
@@ -183,7 +150,7 @@ export default function DashboardLayout({
             </SidebarHeader>
             <SidebarContent>
               <SidebarMenu>
-                {isCheckingAdmin ? (
+                {isProfileLoading ? (
                     <>
                         <Skeleton className="h-8 w-full" />
                         <Skeleton className="h-8 w-full" />

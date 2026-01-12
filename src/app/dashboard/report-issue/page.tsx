@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { useEffect, useRef, useState, FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import {
   Select,
   SelectContent,
@@ -24,12 +25,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input as CatInput } from "@/components/ui/input";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/firebase/client";
-
+import { collection, addDoc, serverTimestamp, runTransaction, doc, getDoc } from "firebase/firestore";
 
 export default function ReportIssuePage() {
   const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export default function ReportIssuePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [description, setDescription] = useState("");
 
-  const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-detect"];
+  const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning"];
 
   useEffect(() => {
     setMounted(true);
@@ -48,7 +48,7 @@ export default function ReportIssuePage() {
   
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!user) {
+    if (!user || !firestore) {
         toast({ title: "Error", description: "You must be logged in to submit a complaint.", variant: "destructive" });
         return;
     }
@@ -62,21 +62,45 @@ export default function ReportIssuePage() {
     const finalCategory = category === 'Other' ? customCategory : category;
 
     try {
-        await addDoc(collection(db, "complaints"), {
-            uid: user.uid,
+      await runTransaction(firestore, async (transaction) => {
+        const counterRef = doc(firestore, 'counters', 'complaints');
+        const counterSnap = await transaction.get(counterRef);
+
+        let newCount = 1;
+        if (counterSnap.exists()) {
+          newCount = counterSnap.data().count + 1;
+        } else {
+          // If counter doesn't exist, we'll create it.
+          // Note: Security rules should allow creation of this doc.
+           transaction.set(counterRef, { count: 0 }); // Initialize
+        }
+        
+        const currentYear = new Date().getFullYear();
+        const complaintNo = `CMP-${currentYear}-${String(newCount).padStart(4, '0')}`;
+
+        const complaintRef = doc(collection(firestore, "complaints"));
+        transaction.set(complaintRef, {
+            userId: user.uid,
+            userEmail: user.email,
+            complaintNo: complaintNo,
             category: finalCategory,
             description,
             status: "Submitted",
             createdAt: serverTimestamp(),
             ...(photoPreview && { imageURL: photoPreview })
         });
-        toast({ title: "Success", description: "Your complaint has been submitted."});
-        formRef.current?.reset();
-        setDescription("");
-        setPhotoPreview(null);
-        setCategory("");
-        setCustomCategory("");
+
+        transaction.update(counterRef, { count: newCount });
+      });
+
+      toast({ title: "Success", description: "Your complaint has been submitted."});
+      formRef.current?.reset();
+      setDescription("");
+      setPhotoPreview(null);
+      setCategory("");
+      setCustomCategory("");
     } catch (error: any) {
+        console.error("Transaction failed: ", error);
         toast({ title: "Error submitting complaint", description: error.message, variant: "destructive" });
     } finally {
         setIsSubmitting(false);
@@ -89,7 +113,6 @@ export default function ReportIssuePage() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoPreview(reader.result as string);
-        setCategory("Auto-detect");
       };
       reader.readAsDataURL(file);
     }
@@ -100,7 +123,6 @@ export default function ReportIssuePage() {
       if(fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-      if(category === "Auto-detect") setCategory("");
   }
   
   if (!mounted) {
@@ -112,8 +134,7 @@ export default function ReportIssuePage() {
       <CardHeader>
         <CardTitle>Report a New Issue</CardTitle>
         <CardDescription>
-          Describe the problem and upload a photo. Our AI will classify and
-          route it to the correct department.
+          Describe the problem and upload a photo if possible.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -152,8 +173,8 @@ export default function ReportIssuePage() {
                 </SelectTrigger>
                 <SelectContent>
                     {defaultCategories.map((cat) => (
-                        <SelectItem key={cat} value={cat} disabled={cat === 'Auto-detect' && !photoPreview}>
-                            {cat} {cat === 'Auto-detect' && !photoPreview && "(needs photo)"}
+                        <SelectItem key={cat} value={cat}>
+                            {cat}
                         </SelectItem>
                     ))}
                     <SelectItem value="Other">Other (Please specify)</SelectItem>
