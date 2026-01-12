@@ -32,6 +32,11 @@ export default function AdminLoginPage() {
   const firestore = getFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
     if (!isUserLoading && user) {
@@ -46,7 +51,7 @@ export default function AdminLoginPage() {
                 });
                 router.push('/dashboard/admin');
             } else {
-                await auth.signOut();
+                if(auth) await auth.signOut();
                 toast({
                     title: "Access Denied",
                     description: "You do not have admin privileges.",
@@ -56,8 +61,16 @@ export default function AdminLoginPage() {
             }
         };
         checkAdmin();
+    } else if (!isUserLoading && !user && isSubmitting) {
+        // Handle failed login attempt
+        toast({
+            title: "Login Failed",
+            description: "Invalid credentials. Please try again.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
     }
-  }, [user, isUserLoading, firestore, auth, router, toast]);
+  }, [user, isUserLoading, firestore, auth, router, toast, isSubmitting]);
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,17 +84,8 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     
-    try {
-        await initiateEmailSignIn(auth, email, password);
-        // The useEffect hook will handle redirection and role checking
-    } catch (error: any) {
-         toast({
-            title: "Login Failed",
-            description: error.message,
-            variant: "destructive",
-        });
-        setIsSubmitting(false);
-    }
+    // The initiation is non-blocking. The useEffect hook above will handle the result.
+    initiateEmailSignIn(auth, email, password);
   };
 
 
@@ -101,7 +105,7 @@ export default function AdminLoginPage() {
             <div className="grid gap-4">
                 <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                <Input
+                {isClient && <Input
                     id="email"
                     type="email"
                     placeholder="admin@example.com"
@@ -109,18 +113,18 @@ export default function AdminLoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={isSubmitting}
-                />
+                />}
                 </div>
                 <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
-                <Input 
+                {isClient && <Input 
                     id="password" 
                     type="password" 
                     required 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isSubmitting}
-                />
+                />}
                 </div>
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? 'Signing In...' : 'Sign In'}
