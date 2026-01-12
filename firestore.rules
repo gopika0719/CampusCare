@@ -8,7 +8,7 @@
  *
  * Data Structure:
  * - /users/{userId}: Stores private user profile information. Each user manages their own document.
- * - /users/{userId}/complaints/{complaintId}: A subcollection containing complaints submitted by the user.
+ * - /complaints/{complaintId}: A root collection containing all complaints submitted by all users.
  * - /roles_admin/{userId}: A dedicated, top-level collection that acts as an Access Control List (ACL).
  *   The mere existence of a document with a user's UID as its ID in this collection grants them admin privileges.
  *
@@ -18,9 +18,9 @@
  *   Admin roles must be managed server-side or through the Firebase Console.
  * - User Data Privacy: Users can only read and modify their own `/users/{userId}` document. Listing of the top-level
  *   `/users` collection is strictly forbidden to prevent enumeration of all application users.
- * - Complaint Access: Users have full CRUD (Create, Read, Update, Delete) permissions on their own complaints.
+ * - Complaint Access: Users can create complaints and read only their own complaints from the root collection.
  *   Admins are granted read (`get`, `list`) and `update` permissions on *any* complaint to facilitate the management
- *   dashboard, but are not permitted to create or delete complaints on behalf of users.
+ *   dashboard, but are not permitted to create or delete complaints.
  * - Default Security Posture: Access is denied by default. All permissions must be explicitly granted.
  *   Operations that are considered high-risk, such as deleting a user account, are disabled from the client.
  */
@@ -63,16 +63,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
-
-    /**
-     * Validates that the studentId field in a new complaint document
-     * correctly matches the user who is creating it.
-     * @param userId The UID of the user from the path.
-     */
-    function isCreatingOwnComplaint(userId) {
-      return isOwner(userId) && request.resource.data.studentId == userId;
-    }
-
+    
     /**
      * Ensures that the studentId field of a complaint cannot be changed after creation.
      * This prevents a complaint from being reassigned to a different user.
@@ -88,12 +79,6 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile data.
      * @path /users/{userId}
-     * @allow (get, update) A signed-in user (auth.uid: 'user_abc') can read or modify their own profile at `/users/user_abc`.
-     * @allow (create) A new user (auth.uid: 'user_xyz') can create their profile document at `/users/user_xyz`.
-     * @deny (list) No user, including an admin, can list all documents in the `/users` collection.
-     * @deny (get) A user (auth.uid: 'user_abc') cannot read another user's profile at `/users/user_xyz`.
-     * @deny (delete) No user can delete their own profile from the client.
-     * @principle Restricts access to a user's own data tree.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -101,32 +86,24 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.id == resource.data.id;
       allow delete: if false;
-
-      /**
-       * @description Controls access to a user's submitted complaints.
-       * @path /users/{userId}/complaints/{complaintId}
-       * @allow (create) A user (auth.uid: 'user_abc') can create a complaint in their own subcollection `/users/user_abc/complaints/`.
-       * @allow (get, list, update) An admin can read or update any complaint in any user's subcollection.
-       * @allow (get, list, update, delete) A user (auth.uid: 'user_abc') can manage their own complaints at `/users/user_abc/complaints/{complaintId}`.
-       * @deny (create) A user (auth.uid: 'user_abc') cannot create a complaint for another user at `/users/user_xyz/complaints/`.
-       * @deny (delete) An admin cannot delete a user's complaint.
-       * @principle Enforces document ownership for standard users while granting admins specific management privileges.
-       */
-      match /complaints/{complaintId} {
-        allow get: if isOwner(userId) || isAdmin();
-        allow list: if isOwner(userId) || isAdmin();
-        allow create: if isCreatingOwnComplaint(userId);
-        allow update: if (isOwner(userId) || isAdmin()) && isExistingDoc() && isImmutableStudentId();
-        allow delete: if isOwner(userId) && isExistingDoc();
-      }
     }
+
+    /**
+     * @description Controls access to the root complaints collection.
+     * @path /complaints/{complaintId}
+     */
+    match /complaints/{complaintId} {
+      allow get: if (isOwner(resource.data.studentId)) || isAdmin();
+      allow list: if isAdmin(); // Admins can list all complaints
+      allow create: if isOwner(request.resource.data.studentId);
+      allow update: if isAdmin() && isExistingDoc() && isImmutableStudentId();
+      allow delete: if false; // No one can delete complaints from the client
+    }
+
 
     /**
      * @description Manages the Admin role ACL. This collection is locked down from all client access.
      * @path /roles_admin/{userId}
-     * @allow (N/A) No operations are permitted from the client.
-     * @deny (get, list, create, update, delete) All users, including other admins, are denied any access.
-     * @principle Prevents client-side privilege escalation. Admin roles must be assigned server-side or via the Firebase Console.
      */
     match /roles_admin/{userId} {
       allow get: if false;

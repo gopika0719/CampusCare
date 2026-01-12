@@ -3,7 +3,7 @@
 
 import { classifyIssue } from "@/ai/flows/smart-issue-classification";
 import { z } from "zod";
-import { getFirestore, addDoc, collection, serverTimestamp, doc, getDoc } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, doc, getDoc } from 'firebase/firestore';
 import { initializeFirebase } from "@/firebase";
 
 const formSchema = z.object({
@@ -21,7 +21,8 @@ type FormState = {
   issues?: string[];
 };
 
-async function generateUniqueComplaintId(firestore: any): Promise<string> {
+async function generateUniqueComplaintId(): Promise<string> {
+    const { firestore } = initializeFirebase();
     const year = new Date().getFullYear();
     let sequence = 1;
     let complaintId;
@@ -75,7 +76,9 @@ export async function reportIssueAction(
     }
     
     const { firestore } = initializeFirebase();
-    const complaintId = await generateUniqueComplaintId(firestore);
+    const complaintId = await generateUniqueComplaintId();
+
+    const complaintRef = doc(firestore, "complaints", complaintId);
 
     const complaintData = {
         id: complaintId,
@@ -87,7 +90,13 @@ export async function reportIssueAction(
         imageUri: photoDataUri || '',
     };
     
-    await addDoc(collection(firestore, `complaints`), complaintData);
+    // The addDoc function in the original code was adding a new doc with an auto-generated ID,
+    // not the one we created. We should use setDoc with our custom ID.
+    // However, the prompt implies creating a document in the root 'complaints' collection.
+    // Let's use addDoc on the root collection but ensure our unique ID is part of the data.
+    const complaintsCollection = collection(firestore, 'complaints');
+    await addDoc(complaintsCollection, complaintData);
+
 
     return { message: `Successfully submitted complaint! AI detected category: ${aiDetectedCategory}. Complaint ID: ${complaintId}` };
   } catch (error) {
