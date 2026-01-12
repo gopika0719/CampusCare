@@ -69,7 +69,10 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (!isUserLoading && user) {
+            setIsSubmitting(false);
             router.push('/dashboard');
+        } else if (!isUserLoading && !user) {
+            setIsSubmitting(false);
         }
     }, [user, isUserLoading, router]);
 
@@ -85,27 +88,30 @@ export default function LoginPage() {
         }
         setIsSubmitting(true);
         if(auth) {
-            initiateEmailSignIn(auth, email, password);
+            initiateEmailSignIn(auth, email, password, toast);
         }
     };
     
     const handleGoogleSignIn = async () => {
         if (!auth) return;
         setIsSubmitting(true);
-        const { user: googleUser, error } = await signInWithGoogle(auth, auth.firestore);
-        if (error) {
-             toast({
-                title: "Login Failed",
-                description: "Could not sign in with Google. Please try again.",
-                variant: "destructive"
-            });
+        try {
+            const { user: googleUser, error } = await signInWithGoogle(auth, auth.firestore);
+            if (error) {
+                 toast({
+                    title: "Login Failed",
+                    description: "Could not sign in with Google. Please try again.",
+                    variant: "destructive"
+                });
+            } else if (googleUser) {
+                 toast({
+                    title: "Success",
+                    description: "Logged in successfully.",
+                });
+                router.push('/dashboard');
+            }
+        } finally {
             setIsSubmitting(false);
-        } else if (googleUser) {
-             toast({
-                title: "Success",
-                description: "Logged in successfully.",
-            });
-            router.push('/dashboard');
         }
     }
 
@@ -145,8 +151,8 @@ export default function LoginPage() {
                                     />}
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="password">Password</Label>
                                     <div className="flex items-center">
+                                        <Label htmlFor="password">Password</Label>
                                         <Link
                                         href="#"
                                         className="ml-auto inline-block text-sm underline"

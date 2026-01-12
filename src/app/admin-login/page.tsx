@@ -40,11 +40,9 @@ export default function AdminLoginPage() {
   }, []);
 
   useEffect(() => {
-    if (!isSubmitting || !auth) return;
-
-    if (!isUserLoading) {
-      if (user) {
+    if (!isUserLoading && user) {
         const checkAdmin = async () => {
+          if (!firestore) return;
           const adminDocRef = doc(firestore, 'roles_admin', user.uid);
           try {
             const adminDocSnap = await getDoc(adminDocRef);
@@ -75,16 +73,10 @@ export default function AdminLoginPage() {
           }
         };
         checkAdmin();
-      } else {
-        toast({
-          title: "Login Failed",
-          description: "Invalid credentials. Please try again.",
-          variant: "destructive",
-        });
+    } else if (!isUserLoading && !user) {
         setIsSubmitting(false);
-      }
     }
-  }, [user, isUserLoading, isSubmitting, firestore, auth, router, toast]);
+  }, [user, isUserLoading, firestore, auth, router, toast]);
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,7 +90,7 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     if(auth) {
-        initiateEmailSignIn(auth, email, password);
+        initiateEmailSignIn(auth, email, password, toast);
     }
   };
 
