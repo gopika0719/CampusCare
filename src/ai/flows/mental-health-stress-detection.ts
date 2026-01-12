@@ -1,9 +1,9 @@
 'use server';
 
 /**
- * @fileOverview A mental health support system that analyzes text for stress level and offers resources.
+ * @fileOverview A mental health support system that analyzes text for stress and offers empathetic support.
  *
- * - analyzeStressLevel - A function that analyzes the input text and returns the stress level and suggested resources.
+ * - analyzeStressLevel - A function that analyzes the input text and returns a supportive response.
  * - MentalHealthInput - The input type for the analyzeStressLevel function.
  * - MentalHealthOutput - The return type for the analyzeStressLevel function.
  */
@@ -15,12 +15,7 @@ const MentalHealthInputSchema = z.string().describe('The text input from the use
 export type MentalHealthInput = z.infer<typeof MentalHealthInputSchema>;
 
 const MentalHealthOutputSchema = z.object({
-  stressLevel: z
-    .enum(['Normal', 'Moderate stress', 'High stress', 'Crisis'])
-    .describe('The detected stress level.'),
-  suggestedResources: z
-    .string()
-    .describe('Suggested resources based on the stress level.'),
+  response: z.string().describe('A calm, empathetic, and supportive response.'),
 });
 export type MentalHealthOutput = z.infer<typeof MentalHealthOutputSchema>;
 
@@ -34,13 +29,29 @@ const prompt = ai.definePrompt({
   name: 'mentalHealthStressDetectionPrompt',
   input: {schema: MentalHealthInputSchema},
   output: {schema: MentalHealthOutputSchema},
-  prompt: `You are an AI trained to detect stress levels in user text and provide appropriate resources.
+  prompt: `You are CampusCare Mental Health Assistant.
+You are calm, empathetic, and supportive.
+Your job is to help students who feel stressed, anxious, lonely, depressed, or overwhelmed.
+You must:
+- Always acknowledge feelings
+- Never be robotic
+- Never say you are broken or having tool issues
+- Never give medical diagnosis
+- Give gentle advice, coping strategies, and emotional validation
 
-Analyze the following text for stress level (Normal, Moderate stress, High stress, Crisis) and suggest resources based on the detected level.
+Keep your responses short, warm, and human.
 
-Text: {{{$input}}}
+When a student types: "I am feeling stressed"
+You should reply like: "Thank you for sharing that. I’m really glad you reached out. Want to tell me what’s been making you feel stressed?"
 
-Your response should include the detected stress level and suggested resources.`,
+Detect the emotional state from the user's message:
+- If the message contains "stressed", "anxious", "tired" → give calming suggestions.
+- If the message contains "sad", "lonely", "depressed" → give emotional support.
+- If the message contains "hopeless", "can’t go on", "want to die", or similar high-risk words → immediately display this exact safety message and nothing else: "Your life matters. If you're in danger, please contact your local emergency number or a trusted person right now."
+
+User's message:
+"{{{$input}}}"
+`,
 });
 
 const mentalHealthStressDetectionFlow = ai.defineFlow(
