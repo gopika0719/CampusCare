@@ -2,10 +2,31 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    match /complaints/{docId} {
-      allow create: if request.auth != null;
-      allow read: if request.auth != null && request.auth.uid == resource.data.uid;
+    // Users can read and write their own user document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Admins collection is read-only for other admins, not writable from client
+    match /admins/{adminId} {
+      allow read: if request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if false; // Prevent client-side writes
+    }
+
+    // Complaints collection rules
+    match /complaints/{complaintId} {
+      // Any authenticated user can create a complaint
+      allow create: if request.auth != null;
+
+      // Users can only read their own complaints.
+      // Admins can read all complaints.
+      allow read, list: if request.auth != null && (
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid))) ||
+        (resource.data.uid == request.auth.uid)
+      );
+      
+      // Only Admins can update or delete complaints.
+      allow update, delete: if request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
   }
 }
