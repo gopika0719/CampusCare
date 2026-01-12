@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the CampusCare AI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user. (Primary Key)"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., 'admin', 'user'). Used for access control."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role"
+      ]
+    },
+    "Complaint": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Complaint",
+      "type": "object",
+      "description": "Represents a complaint submitted by a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the complaint. (Primary Key)"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to User who submitted the complaint. (Relationship: User 1:N Complaint)"
+        },
+        "complaintText": {
+          "type": "string",
+          "description": "Text description of the complaint."
+        },
+        "aiDetectedCategory": {
+          "type": "string",
+          "description": "AI-detected category of the complaint (e.g., 'Hostel', 'IT', 'Maintenance', 'Cleaning', 'Mental Health')."
+        },
+        "imageUri": {
+          "type": "string",
+          "description": "URI of the image uploaded for the complaint, if any.",
+          "format": "uri"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the complaint was submitted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the complaint (e.g., 'Submitted', 'In Progress', 'Resolved')."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "complaintText",
+        "aiDetectedCategory",
+        "timestamp",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data. Includes user 'role' for potential future authorization needs, though admin status is determined by presence in /roles_admin.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to manage admin roles. Existence of a document grants admin access.  The document can be empty; existence is what matters. No data from this doc is used, but schema must be defined.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the admin user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/complaints/{complaintId}",
+        "definition": {
+          "entityName": "Complaint",
+          "schema": {
+            "$ref": "#/backend/entities/Complaint"
+          },
+          "description": "Stores complaints submitted by students.  The studentId is duplicated here. Status is stored directly to optimize queries and status updates.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (student) who submitted the complaint."
+            },
+            {
+              "name": "complaintId",
+              "description": "The unique identifier for the complaint."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the CampusCare AI application, focusing on secure admin access, complaint management, and data consistency. The structure prioritizes Authorization Independence by denormalizing the user's role (admin/user) into the complaint documents, and supports QAPs by segregating admin role management into a dedicated collection.  The design incorporates best practices for data modeling, including explicit state management (status field), predictable schemas, and semantic naming conventions.\n\n*   **Admin Access Control:** A dedicated collection `/roles_admin/{uid}` is used to manage admin privileges. The existence of a document in this collection grants admin access.\n*   **Complaint Management:** Complaints are stored in a subcollection `/users/{userId}/complaints/{complaintId}`, ensuring ownership is tied to the user who created the complaint.  The `aiDetectedCategory` and `status` are stored directly within the complaint document, facilitating easy querying and updates.\n\n*   **Authorization Independence:** The `role` field from the `/users/{userId}` document is not copied into complaint documents. Instead, admin privileges are determined by the existence of a document in the `/roles_admin/{uid}` collection, avoiding the need for security rules to depend on `get()` calls to the `/users/{userId}` collection. This decouples user data from complaint access control. The only reason to copy role to complaint is for admin list, but existence is preferred.\n*   **QAPs Support:** The structure supports list operations by:\n    *   Segregating admin role management into the `/roles_admin` collection, allowing secure listing of admin users.\n    *   Storing complaints in subcollections under each user, enabling secure listing of complaints for a specific user.\n\nThis structure promotes secure and scalable access control, simplifies security rules, and facilitates efficient querying and data management for the CampusCare AI application."
+  }
+}
