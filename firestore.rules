@@ -9,7 +9,10 @@ service cloud.firestore {
 
     // Admins collection
     match /admins/{adminId} {
-      allow read: if request.auth != null;
+      // Only the authenticated admin should be able to read their own admin doc.
+      // No one should be able to list all admins from the client.
+      allow read: if request.auth != null && request.auth.uid == adminId;
+      // Writes should be handled server-side or in the console.
       allow write: if false;
     }
 

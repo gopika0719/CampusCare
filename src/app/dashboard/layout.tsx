@@ -26,7 +26,7 @@ import {
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
 import { AppHeader } from "@/components/app-header";
-import { useUser, useAuth, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
+import { useUser, useAuth, useFirestore } from "@/firebase";
 import { useEffect, useMemo, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
@@ -126,22 +126,29 @@ export default function DashboardLayout({
   const firestore = useFirestore();
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
       setMounted(true);
   }, []);
 
-  const adminDocRef = useMemoFirebase(() => user && firestore ? doc(firestore, "admins", user.uid) : null, [firestore, user]);
-  const { data: adminDoc, isLoading: isAdminDocLoading } = useDoc(adminDocRef);
-
   useEffect(() => {
-    if (adminDoc) {
-      setIsAdmin(adminDoc.exists());
-    } else {
-      setIsAdmin(false);
-    }
-  }, [adminDoc]);
+    const checkAdmin = async () => {
+      if(user && firestore) {
+        setIsCheckingAdmin(true);
+        const adminDocRef = doc(firestore, 'admins', user.uid);
+        const adminDoc = await getDoc(adminDocRef);
+        setIsAdmin(adminDoc.exists());
+        setIsCheckingAdmin(false);
+      } else {
+        setIsAdmin(false);
+        setIsCheckingAdmin(false);
+      }
+    };
+    checkAdmin();
+  }, [user, firestore]);
+
 
   const handleLogout = async () => {
     if(!auth) return;
@@ -150,14 +157,14 @@ export default function DashboardLayout({
   };
 
   const menuItems = useMemo(() => {
-    if (isAdminDocLoading) return [];
+    if (isCheckingAdmin) return [];
     if (isAdmin) {
       // Show only Admin dashboard link for admins
       return allMenuItems.filter(item => item.role === 'admin');
     }
     // Filter out admin-only links for regular users
     return allMenuItems.filter(item => item.role === 'user');
-  }, [isAdmin, isAdminDocLoading]);
+  }, [isAdmin, isCheckingAdmin]);
   
   if (!mounted) {
     return null;
@@ -176,7 +183,7 @@ export default function DashboardLayout({
             </SidebarHeader>
             <SidebarContent>
               <SidebarMenu>
-                {isAdminDocLoading ? (
+                {isCheckingAdmin ? (
                     <>
                         <Skeleton className="h-8 w-full" />
                         <Skeleton className="h-8 w-full" />
