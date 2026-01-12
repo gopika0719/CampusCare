@@ -12,7 +12,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useFormStatus } from "react-dom";
 import { reportIssueAction } from "./actions";
 import { useEffect, useRef, useState, FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -29,13 +28,6 @@ import {
 import { Input as CatInput } from "@/components/ui/input"
 
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending}>{pending ? "Submitting..." : "Submit Complaint"}</Button>;
-}
-
-const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-detect"];
-
 export default function ReportIssuePage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -47,6 +39,7 @@ export default function ReportIssuePage() {
   const [customCategory, setCustomCategory] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-detect"];
 
   useEffect(() => {
     setMounted(true);
@@ -54,6 +47,10 @@ export default function ReportIssuePage() {
   
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!event.currentTarget.checkValidity()) {
+        event.currentTarget.reportValidity();
+        return;
+    }
     setIsSubmitting(true);
     
     const formData = new FormData(event.currentTarget);
@@ -146,7 +143,7 @@ export default function ReportIssuePage() {
 
           <div className="space-y-2">
             <Label htmlFor="category">Category</Label>
-            <Select name="category-select" onValueChange={setCategory} value={category}>
+            <Select name="category-select" onValueChange={setCategory} value={category} required>
                 <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
@@ -166,6 +163,7 @@ export default function ReportIssuePage() {
                     className="mt-2"
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value)}
+                    required
                 />
             )}
             <input type="hidden" name="category" value={category === 'Other' ? customCategory : category} />
@@ -179,6 +177,7 @@ export default function ReportIssuePage() {
               placeholder="e.g., The street light outside the main library is flickering."
               rows={5}
               required
+              minLength={10}
             />
           </div>
 

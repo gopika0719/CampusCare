@@ -1,7 +1,6 @@
 
 "use server";
 
-import { classifyIssue } from "@/ai/flows/smart-issue-classification";
 import { z } from "zod";
 import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { initializeFirebase } from "@/firebase";
@@ -47,45 +46,25 @@ export async function reportIssueAction(
   }
 
   const { photoDataUri, description, userId, userEmail, category } = validatedFields.data;
-  let finalCategory = category;
-
+  
   try {
     const { firestore } = initializeFirebase();
-    if (photoDataUri && category === 'Auto-detect') {
-      const classificationResult = await classifyIssue({ photoDataUri });
-      finalCategory = classificationResult.category;
-       // Also save to categories collection if it's a new one
-       const categoryDocRef = doc(firestore, 'categories', finalCategory.toLowerCase());
-       const categoryDoc = await getDoc(categoryDocRef);
-       if (!categoryDoc.exists()) {
-           await setDoc(categoryDocRef, { name: finalCategory });
-       }
-    }
     
-    const complaintsCollectionRef = collection(firestore, "complaints");
-
-    // Generate a unique complaint ID
-    const now = new Date();
-    const year = now.getFullYear();
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const complaintId = `CC-${year}-${randomSuffix}`;
-
     const complaintData = {
-        id: complaintId,
         userId: userId,
         userEmail: userEmail,
-        category: finalCategory,
+        category: category,
         description: description,
         status: 'Submitted',
         createdAt: serverTimestamp(),
         imageURL: photoDataUri || '',
     };
     
-    await addDoc(complaintsCollectionRef, complaintData);
+    const docRef = await addDoc(collection(firestore, "complaints"), complaintData);
 
-    return { message: `Successfully submitted complaint! Your complaint ID is ${complaintId}` };
-  } catch (error) {
+    return { message: `Successfully submitted complaint! Your complaint ID is ${docRef.id}` };
+  } catch (error: any) {
     console.error("Error reporting issue:", error);
-    return { message: "An error occurred while submitting your complaint." };
+    return { message: `Error: ${error.message || "An error occurred while submitting your complaint."}` };
   }
 }
