@@ -1,9 +1,9 @@
+
 "use server";
 
 import { classifyIssue } from "@/ai/flows/smart-issue-classification";
 import { z } from "zod";
-import { getFirestore, addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { getAuth } from "firebase/auth";
+import { getFirestore, addDoc, collection, serverTimestamp, doc, getDoc } from 'firebase/firestore';
 import { initializeFirebase } from "@/firebase";
 
 const formSchema = z.object({
@@ -12,6 +12,7 @@ const formSchema = z.object({
   }),
   photoDataUri: z.string().optional(),
   userId: z.string(),
+  category: z.string().min(1, "Category is required"),
 });
 
 type FormState = {
@@ -19,6 +20,27 @@ type FormState = {
   fields?: Record<string, string>;
   issues?: string[];
 };
+
+async function generateUniqueComplaintId(firestore: any): Promise<string> {
+    const year = new Date().getFullYear();
+    let sequence = 1;
+    let complaintId;
+    let idExists = true;
+
+    while (idExists) {
+        const sequenceString = String(sequence).padStart(4, '0');
+        complaintId = `CC-${year}-${sequenceString}`;
+        const docRef = doc(firestore, "complaints", complaintId);
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) {
+            idExists = false;
+        } else {
+            sequence++;
+        }
+    }
+    return complaintId;
+}
+
 
 export async function reportIssueAction(
   prevState: FormState,
@@ -29,6 +51,7 @@ export async function reportIssueAction(
     description: formData.get("description"),
     photoDataUri: formData.get("photoDataUri"),
     userId: formData.get("userId"),
+    category: formData.get("category"),
   });
 
   if (!validatedFields.success) {
@@ -42,31 +65,31 @@ export async function reportIssueAction(
     }
   }
 
-  const { photoDataUri, description, userId } = validatedFields.data;
-  let category = 'Others';
+  const { photoDataUri, description, userId, category } = validatedFields.data;
+  let aiDetectedCategory = category;
 
   try {
-    if (photoDataUri) {
+    if (photoDataUri && category === 'Auto-detect') {
       const classificationResult = await classifyIssue({ photoDataUri });
-      category = classificationResult.category;
+      aiDetectedCategory = classificationResult.category;
     }
     
     const { firestore } = initializeFirebase();
-    const complaintId = `CC-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+    const complaintId = await generateUniqueComplaintId(firestore);
 
     const complaintData = {
         id: complaintId,
         studentId: userId,
-        description,
-        aiDetectedCategory: category,
+        complaintText: description,
+        aiDetectedCategory: aiDetectedCategory === 'Auto-detect' ? 'Others' : aiDetectedCategory,
         timestamp: serverTimestamp(),
         status: 'Submitted',
-        imageUrl: photoDataUri || '',
+        imageUri: photoDataUri || '',
     };
     
-    await addDoc(collection(firestore, `users/${userId}/complaints`), complaintData);
+    await addDoc(collection(firestore, `complaints`), complaintData);
 
-    return { message: `Successfully submitted complaint! AI detected category: ${category}. Complaint ID: ${complaintId}` };
+    return { message: `Successfully submitted complaint! AI detected category: ${aiDetectedCategory}. Complaint ID: ${complaintId}` };
   } catch (error) {
     console.error("Error reporting issue:", error);
     return { message: "An error occurred while submitting your complaint." };

@@ -172,16 +172,16 @@ export default function LoginPage() {
                                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                                     {isSubmitting ? 'Logging In...' : 'Login'}
                                 </Button>
-                                <Button variant="outline" className="w-full" asChild>
+                                <Button variant="link" asChild>
                                     <Link href="/admin-login">Admin Login</Link>
                                 </Button>
 
-                                <div className="relative">
+                                <div className="relative my-4">
                                     <div className="absolute inset-0 flex items-center">
                                         <span className="w-full border-t" />
                                     </div>
                                     <div className="relative flex justify-center text-xs uppercase">
-                                        <span className="bg-background px-2 text-muted-foreground">
+                                        <span className="bg-card px-2 text-muted-foreground">
                                         Or continue with
                                         </span>
                                     </div>
@@ -195,7 +195,7 @@ export default function LoginPage() {
                         </form>
                         <div className="mt-4 text-center text-sm">
                             Don&apos;t have an account?{" "}
-                            <Link href="#" className="underline">
+                            <Link href="/signup" className="underline">
                             Sign up
                             </Link>
                         </div>

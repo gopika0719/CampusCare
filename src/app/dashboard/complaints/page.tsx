@@ -21,7 +21,7 @@ import type { Complaint } from "@/lib/types";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useUser, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
 export default function ComplaintsPage() {
@@ -35,7 +35,7 @@ export default function ComplaintsPage() {
 
   const complaintsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `users/${user.uid}/complaints`));
+    return query(collection(firestore, `complaints`), where("studentId", "==", user.uid));
   }, [firestore, user]);
 
   const { data: userComplaints, isLoading } = useCollection<Complaint>(complaintsQuery);

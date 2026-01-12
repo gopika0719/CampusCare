@@ -38,7 +38,7 @@ import type { Complaint } from "@/lib/types";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import type { ChartConfig } from "@/components/ui/chart";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collectionGroup, query, doc, updateDoc } from "firebase/firestore";
+import { collection, query, doc, updateDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
 const chartConfig: ChartConfig = {
@@ -69,7 +69,7 @@ export default function AdminPage() {
 
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collectionGroup(firestore, 'complaints'));
+    return query(collection(firestore, 'complaints'));
   }, [firestore]);
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
@@ -88,13 +88,18 @@ export default function AdminPage() {
   };
 
   const handleUpdateStatus = async (complaint: Complaint) => {
-    if (!firestore || !complaint.studentId || !complaint.id) return;
+    if (!firestore || !complaint.id) return;
 
     const statusOrder: Complaint['status'][] = ['Submitted', 'In Progress', 'Resolved'];
     const currentStatusIndex = statusOrder.indexOf(complaint.status);
-    const nextStatus = statusOrder[(currentStatusIndex + 1) % statusOrder.length];
+    let nextStatus = complaint.status;
+    if(currentStatusIndex !== -1 && currentStatusIndex < statusOrder.length - 1) {
+       nextStatus = statusOrder[currentStatusIndex + 1];
+    } else if (currentStatusIndex === statusOrder.length - 1) {
+      nextStatus = statusOrder[0]; // Loop back to submitted
+    }
     
-    const complaintRef = doc(firestore, 'users', complaint.studentId, 'complaints', complaint.id);
+    const complaintRef = doc(firestore, 'complaints', complaint.id);
     await updateDoc(complaintRef, { status: nextStatus });
   };
   

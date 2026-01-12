@@ -19,6 +19,15 @@ import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
 import { useUser } from "@/firebase";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input as CatInput } from "@/components/ui/input"
+
 
 const initialState = {
   message: "",
@@ -29,6 +38,8 @@ function SubmitButton() {
   return <Button type="submit" disabled={pending}>{pending ? "Submitting..." : "Submit Complaint"}</Button>;
 }
 
+const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-detect"];
+
 export default function ReportIssuePage() {
   const { user } = useUser();
   const [state, formAction] = useActionState(reportIssueAction, initialState);
@@ -37,6 +48,9 @@ export default function ReportIssuePage() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [mounted, setMounted] = useState(false);
+  const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
+
 
   useEffect(() => {
     setMounted(true);
@@ -57,6 +71,8 @@ export default function ReportIssuePage() {
         });
         formRef.current?.reset();
         setPhotoPreview(null);
+        setCategory("");
+        setCustomCategory("");
       }
     }
   }, [state, toast]);
@@ -67,6 +83,7 @@ export default function ReportIssuePage() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoPreview(reader.result as string);
+        setCategory("Auto-detect");
       };
       reader.readAsDataURL(file);
     }
@@ -77,6 +94,7 @@ export default function ReportIssuePage() {
       if(fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+      if(category === "Auto-detect") setCategory("");
   }
   
   if (!mounted) {
@@ -96,7 +114,7 @@ export default function ReportIssuePage() {
         <form ref={formRef} action={formAction} className="space-y-6">
           <input type="hidden" name="userId" value={user?.uid || ''} />
           <div className="space-y-2">
-            <Label htmlFor="photo">Upload Photo</Label>
+            <Label htmlFor="photo">Upload Photo (Optional)</Label>
             <Input id="photo" name="photo" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />
             <Card 
                 className="border-2 border-dashed bg-muted hover:bg-muted/50 cursor-pointer"
@@ -120,6 +138,34 @@ export default function ReportIssuePage() {
               </CardContent>
             </Card>
             {photoPreview && <input type="hidden" name="photoDataUri" value={photoPreview} />}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="category">Category</Label>
+            <Select name="category-select" onValueChange={setCategory} value={category}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                    {defaultCategories.map((cat) => (
+                        <SelectItem key={cat} value={cat} disabled={cat === 'Auto-detect' && !photoPreview}>
+                            {cat} {cat === 'Auto-detect' && !photoPreview && "(needs photo)"}
+                        </SelectItem>
+                    ))}
+                    <SelectItem value="Other">Other (Please specify)</SelectItem>
+                </SelectContent>
+            </Select>
+            {category === "Other" && (
+                <CatInput 
+                    name="customCategory"
+                    placeholder="Enter custom category"
+                    className="mt-2"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                />
+            )}
+            <input type="hidden" name="category" value={category === 'Other' ? customCategory : category} />
+             {state?.fields?.category && <p className="text-sm text-destructive">{state.fields.category}</p>}
           </div>
 
           <div className="space-y-2">
