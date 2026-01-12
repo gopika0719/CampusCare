@@ -24,20 +24,17 @@ export async function signInWithGoogle(auth: Auth, firestore: Firestore) {
     const user = result.user;
     const additionalInfo = getAdditionalUserInfo(result);
 
+    // If it's a new user, create a document for them in Firestore.
     if (additionalInfo?.isNewUser) {
-      // Create a new document in the users collection
       const userRef = doc(firestore, 'users', user.uid);
-      const userDoc = await getDoc(userRef);
-      if (!userDoc.exists()) {
-        await setDoc(userRef, {
-            id: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-            photoURL: user.photoURL,
-            role: 'user', // default role
-            createdAt: serverTimestamp(),
-        });
-      }
+      await setDoc(userRef, {
+        id: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        role: 'user', // Default role for new users
+        createdAt: serverTimestamp(),
+      });
     }
     return { user, error: null };
   } catch (error: any) {

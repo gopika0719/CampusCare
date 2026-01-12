@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 type ToastSignature = (options: {
   title: string;
   description: string;
-  variant: 'destructive' | 'default';
+  variant?: 'destructive' | 'default';
 }) => void;
 
 

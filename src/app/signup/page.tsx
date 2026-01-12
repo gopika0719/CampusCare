@@ -16,7 +16,7 @@ import Link from "next/link"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { Shield, University } from "lucide-react"
 import { FormEvent, useState, useEffect } from "react";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useFirestore } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { signUpWithEmail } from "@/firebase/auth";
@@ -58,6 +58,7 @@ export default function SignupPage() {
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const auth = useAuth();
+    const firestore = useFirestore();
     const { user, isUserLoading } = useUser();
     const router = useRouter();
     const { toast } = useToast();
@@ -87,8 +88,8 @@ export default function SignupPage() {
             return;
         }
         setIsSubmitting(true);
-        if(auth) {
-            const { user: newUser, error } = await signUpWithEmail(auth, auth.firestore, email, password, displayName);
+        if(auth && firestore) {
+            const { user: newUser, error } = await signUpWithEmail(auth, firestore, email, password, displayName);
             if (error) {
                 toast({
                     title: "Signup Failed",

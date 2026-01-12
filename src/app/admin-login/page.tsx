@@ -54,7 +54,9 @@ export default function AdminLoginPage() {
               });
               router.push('/dashboard/admin');
             } else {
-              await auth.signOut();
+              if (auth) {
+                  await auth.signOut();
+              }
               toast({
                 title: "Access Denied",
                 description: "You do not have admin privileges.",
@@ -62,7 +64,9 @@ export default function AdminLoginPage() {
               });
             }
           } catch (error) {
-              await auth.signOut();
+              if (auth) {
+                  await auth.signOut();
+              }
               toast({
                 title: "Error",
                 description: "Failed to verify admin status.",

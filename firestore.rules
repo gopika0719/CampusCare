@@ -1,30 +1,6 @@
-/**
- * This ruleset enforces a security model for the CampusCare AI application.
- *
- * Core Philosophy:
- * The model is built on two primary principles: user ownership and role-based access control (RBAC).
- * Standard users have strict ownership of their data (profile and complaints).
- * A global 'admin' role grants elevated privileges for managing complaints across the entire system.
- *
- * Data Structure:
- * - /users/{userId}: Stores private user profile information. Each user manages their own document.
- * - /complaints/{complaintId}: A root collection containing all complaints submitted by all users.
- * - /roles_admin/{userId}: A dedicated, top-level collection that acts as an Access Control List (ACL).
- *   The mere existence of a document with a user's UID as its ID in this collection grants them admin privileges.
- *
- * Key Security Decisions:
- * - Admin Role Management: Admin status is determined by the existence of a document in `/roles_admin`.
- *   This collection is intentionally made read-only and write-only from the client to prevent privilege escalation attacks.
- *   Admin roles must be managed server-side or through the Firebase Console.
- * - User Data Privacy: Users can only read and modify their own `/users/{userId}` document. Listing of the top-level
- *   `/users` collection is strictly forbidden to prevent enumeration of all application users.
- * - Complaint Access: Users can create complaints and read only their own complaints from the root collection.
- *   Admins are granted read (`get`, `list`) and `update` permissions on *any* complaint to facilitate the management
- *   dashboard, but are not permitted to create or delete complaints.
- * - Default Security Posture: Access is denied by default. All permissions must be explicitly granted.
- *   Operations that are considered high-risk, such as deleting a user account, are disabled from the client.
- */
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -32,42 +8,18 @@ service cloud.firestore {
     // Helper Functions
     // --------------------------------------------------------------------------------
 
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently authenticated user is the owner of a resource.
-     * @param userId The UID of the resource owner.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * Checks if the document being accessed already exists.
-     * CRITICAL for all update and delete operations to prevent acting on non-existent data.
-     */
-    function isExistingDoc() {
-      return resource != null;
-    }
-
-    /**
-     * Checks if the currently authenticated user has an admin role.
-     * This is determined by the existence of a document in the /roles_admin collection
-     * that matches the user's UID. This is highly performant as it only costs one read.
-     */
     function isAdmin() {
       return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
     
-    /**
-     * Ensures that the studentId field of a complaint cannot be changed after creation.
-     * This prevents a complaint from being reassigned to a different user.
-     */
     function isImmutableStudentId() {
       return request.resource.data.studentId == resource.data.studentId;
     }
@@ -76,37 +28,32 @@ service cloud.firestore {
     // Collection Rules
     // --------------------------------------------------------------------------------
 
-    /**
-     * @description Controls access to user profile data.
-     * @path /users/{userId}
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin(); // Allow admins to list users if needed
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false; // Prevent client-side deletion
+    }
+
+    match /complaints/{complaintId} {
+      // Users can read their own complaints, Admins can read any complaint.
+      allow get: if (isOwner(resource.data.studentId)) || isAdmin();
+      // Admins can list all complaints for the dashboard.
+      allow list: if isAdmin();
+      // Any authenticated user can create a complaint.
+      allow create: if isSignedIn() && isOwner(request.resource.data.studentId);
+      // Only admins can update complaints (e.g., to change status).
+      // We also ensure the studentId cannot be changed after creation.
+      allow update: if isAdmin() && isImmutableStudentId();
+      // Deleting complaints from the client is disallowed.
       allow delete: if false;
     }
 
-    /**
-     * @description Controls access to the root complaints collection.
-     * @path /complaints/{complaintId}
-     */
-    match /complaints/{complaintId} {
-      allow get: if (isOwner(resource.data.studentId)) || isAdmin();
-      allow list: if isAdmin(); // Admins can list all complaints
-      allow create: if isOwner(request.resource.data.studentId);
-      allow update: if isAdmin() && isExistingDoc() && isImmutableStudentId();
-      allow delete: if false; // No one can delete complaints from the client
-    }
-
-
-    /**
-     * @description Manages the Admin role ACL. This collection is locked down from all client access.
-     * @path /roles_admin/{userId}
-     */
     match /roles_admin/{userId} {
-      allow get: if false;
+      // This collection is read-only from the client to check for admin status.
+      // Writes should only happen from the server or Firebase Console.
+      allow get: if isSignedIn();
       allow list: if false;
       allow create: if false;
       allow update: if false;

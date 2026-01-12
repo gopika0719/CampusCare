@@ -16,7 +16,7 @@ import Link from "next/link"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { Shield, University } from "lucide-react"
 import { FormEvent, useState, useEffect } from "react";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useFirestore } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
@@ -58,6 +58,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const auth = useAuth();
+    const firestore = useFirestore();
     const { user, isUserLoading } = useUser();
     const router = useRouter();
     const { toast } = useToast();
@@ -93,10 +94,10 @@ export default function LoginPage() {
     };
     
     const handleGoogleSignIn = async () => {
-        if (!auth) return;
+        if (!auth || !firestore) return;
         setIsSubmitting(true);
         try {
-            const { user: googleUser, error } = await signInWithGoogle(auth, auth.firestore);
+            const { user: googleUser, error } = await signInWithGoogle(auth, firestore);
             if (error) {
                  toast({
                     title: "Login Failed",
