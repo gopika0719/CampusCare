@@ -2,12 +2,16 @@
 
 import { classifyIssue } from "@/ai/flows/smart-issue-classification";
 import { z } from "zod";
+import { getFirestore, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { getAuth } from "firebase/auth";
+import { initializeFirebase } from "@/firebase";
 
 const formSchema = z.object({
   description: z.string().min(10, {
     message: "Description must be at least 10 characters.",
   }),
   photoDataUri: z.string().optional(),
+  userId: z.string(),
 });
 
 type FormState = {
@@ -20,9 +24,11 @@ export async function reportIssueAction(
   prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
+    
   const validatedFields = formSchema.safeParse({
     description: formData.get("description"),
     photoDataUri: formData.get("photoDataUri"),
+    userId: formData.get("userId"),
   });
 
   if (!validatedFields.success) {
@@ -36,7 +42,7 @@ export async function reportIssueAction(
     }
   }
 
-  const { photoDataUri, description } = validatedFields.data;
+  const { photoDataUri, description, userId } = validatedFields.data;
   let category = 'Others';
 
   try {
@@ -45,16 +51,22 @@ export async function reportIssueAction(
       category = classificationResult.category;
     }
     
-    // Here you would save the complaint to Firestore
-    // e.g., db.collection('complaints').add({ ... })
-    console.log("Complaint submitted:", {
-        description,
-        category,
-        timestamp: new Date(),
-        status: 'Submitted',
-    });
+    const { firestore } = initializeFirebase();
+    const complaintId = `CC-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
 
-    return { message: `Successfully submitted complaint! AI detected category: ${category}. Complaint ID: CC-2026-${Math.floor(Math.random()*1000)}` };
+    const complaintData = {
+        id: complaintId,
+        studentId: userId,
+        description,
+        aiDetectedCategory: category,
+        timestamp: serverTimestamp(),
+        status: 'Submitted',
+        imageUrl: photoDataUri || '',
+    };
+    
+    await addDoc(collection(firestore, `users/${userId}/complaints`), complaintData);
+
+    return { message: `Successfully submitted complaint! AI detected category: ${category}. Complaint ID: ${complaintId}` };
   } catch (error) {
     console.error("Error reporting issue:", error);
     return { message: "An error occurred while submitting your complaint." };

@@ -31,11 +31,15 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { mockComplaints, complaintsByCategory, resolutionPerformance } from "@/lib/mock-data";
+import { complaintsByCategory, resolutionPerformance } from "@/lib/mock-data";
 import { ListFilter } from "lucide-react";
 import type { Complaint } from "@/lib/types";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import type { ChartConfig } from "@/components/ui/chart";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collectionGroup, query, doc, updateDoc } from "firebase/firestore";
+import { useMemo } from "react";
+import { format } from 'date-fns';
 
 const chartConfig: ChartConfig = {
   value: {
@@ -56,6 +60,14 @@ const resolutionChartConfig: ChartConfig = {
 }
 
 export default function AdminPage() {
+  const firestore = useFirestore();
+
+  const complaintsQuery = useMemoFirebase(() => {
+    return query(collectionGroup(firestore, 'complaints'));
+  }, [firestore]);
+
+  const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
+
   const getStatusVariant = (status: Complaint["status"]) => {
     switch (status) {
       case "Submitted":
@@ -66,6 +78,17 @@ export default function AdminPage() {
         return "default";
       default:
         return "outline";
+    }
+  };
+
+  const handleUpdateStatus = async (complaint: Complaint) => {
+    const statusOrder: Complaint['status'][] = ['Submitted', 'In Progress', 'Resolved'];
+    const currentStatusIndex = statusOrder.indexOf(complaint.status);
+    const nextStatus = statusOrder[(currentStatusIndex + 1) % statusOrder.length];
+    
+    if (complaint.studentId && complaint.id) {
+        const complaintRef = doc(firestore, 'users', complaint.studentId, 'complaints', complaint.id);
+        await updateDoc(complaintRef, { status: nextStatus });
     }
   };
 
@@ -120,23 +143,33 @@ export default function AdminPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockComplaints.map((complaint) => (
+                {isLoading && (
+                    <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">Loading complaints...</TableCell>
+                    </TableRow>
+                )}
+                {complaints && complaints.map((complaint) => (
                   <TableRow key={complaint.id}>
                     <TableCell className="font-medium">{complaint.id}</TableCell>
-                    <TableCell>{complaint.category}</TableCell>
+                    <TableCell>{complaint.aiDetectedCategory}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(complaint.status)}>
                         {complaint.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {complaint.timestamp.toLocaleDateString()}
+                      {complaint.timestamp ? format(complaint.timestamp.toDate(), 'dd/MM/yyyy') : 'N/A'}
                     </TableCell>
                     <TableCell>
-                       <Button variant="outline" size="sm">Update</Button>
+                       <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(complaint)}>Update</Button>
                     </TableCell>
                   </TableRow>
                 ))}
+                {!isLoading && complaints?.length === 0 && (
+                     <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">No complaints found.</TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -190,7 +223,7 @@ export default function AdminPage() {
                         <CardDescription>Total number of unresolved issues.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-4xl font-bold">12</p>
+                        <p className="text-4xl font-bold">{complaints?.filter(c => c.status !== 'Resolved').length || 0}</p>
                     </CardContent>
                 </Card>
                  <Card>

@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, useActionState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
+import { useUser } from "@/firebase";
 
 const initialState = {
   message: "",
@@ -28,6 +29,7 @@ function SubmitButton() {
 }
 
 export default function ReportIssuePage() {
+  const { user } = useUser();
   const [state, formAction] = useActionState(reportIssueAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
@@ -82,6 +84,7 @@ export default function ReportIssuePage() {
       </CardHeader>
       <CardContent>
         <form ref={formRef} action={formAction} className="space-y-6">
+          <input type="hidden" name="userId" value={user?.uid || ''} />
           <div className="space-y-2">
             <Label htmlFor="photo">Upload Photo</Label>
             <Input id="photo" name="photo" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />

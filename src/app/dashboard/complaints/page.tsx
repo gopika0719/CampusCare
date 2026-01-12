@@ -1,3 +1,4 @@
+"use client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,13 +16,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockComplaints } from "@/lib/mock-data";
 import type { Complaint } from "@/lib/types";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useUser, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
+import { useMemo } from "react";
+import { format } from "date-fns";
 
 export default function ComplaintsPage() {
-  const userComplaints = mockComplaints.filter(c => c.studentId === 'user123');
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `users/${user.uid}/complaints`));
+  }, [firestore, user]);
+
+  const { data: userComplaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
   const getStatusVariant = (status: Complaint["status"]) => {
     switch (status) {
@@ -58,18 +70,25 @@ export default function ComplaintsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {userComplaints.length > 0 ? (
+             {isLoading && (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24">
+                        Loading your complaints...
+                    </TableCell>
+                </TableRow>
+            )}
+            {userComplaints && userComplaints.length > 0 ? (
                 userComplaints.map((complaint) => (
                     <TableRow key={complaint.id}>
                         <TableCell className="font-medium">{complaint.id}</TableCell>
-                        <TableCell>{complaint.category}</TableCell>
+                        <TableCell>{complaint.aiDetectedCategory}</TableCell>
                         <TableCell>
                         <Badge variant={getStatusVariant(complaint.status)}>
                             {complaint.status}
                         </Badge>
                         </TableCell>
                         <TableCell>
-                        {complaint.timestamp.toLocaleDateString()}
+                        {complaint.timestamp ? format(complaint.timestamp.toDate(), 'dd/MM/yyyy') : 'N/A'}
                         </TableCell>
                         <TableCell className="text-right">
                             <Button variant="ghost" size="icon" asChild>
@@ -79,11 +98,13 @@ export default function ComplaintsPage() {
                     </TableRow>
                 ))
             ) : (
-                <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                        You haven't reported any issues yet.
-                    </TableCell>
-                </TableRow>
+                !isLoading && (
+                    <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">
+                            You haven't reported any issues yet.
+                        </TableCell>
+                    </TableRow>
+                )
             )}
           </TableBody>
         </Table>
