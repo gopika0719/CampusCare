@@ -58,7 +58,7 @@ export default function DashboardLayout({
             <SidebarMenu>
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <Link href={item.href} legacyBehavior passHref>
+                  <Link href={item.href} passHref>
                     <SidebarMenuButton
                       isActive={pathname === item.href}
                       tooltip={item.label}
@@ -82,7 +82,7 @@ export default function DashboardLayout({
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <Link href="/login" legacyBehavior passHref>
+                        <Link href="/login" passHref>
                             <SidebarMenuButton tooltip="Logout">
                                 <LogOut />
                                 <span>Logout</span>
