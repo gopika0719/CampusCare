@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
     if (!isUserLoading && user) {
         const checkAdmin = async () => {
           if (!firestore) return;
-          const adminDocRef = doc(firestore, 'roles_admin', user.uid);
+          const adminDocRef = doc(firestore, 'admins', user.uid);
           try {
             const adminDocSnap = await getDoc(adminDocRef);
 

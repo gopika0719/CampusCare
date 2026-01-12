@@ -73,7 +73,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
             }
     
             try {
-                const adminDocRef = doc(firestore, 'roles_admin', user.uid);
+                const adminDocRef = doc(firestore, 'admins', user.uid);
                 const adminDocSnap = await getDoc(adminDocRef);
                 const userIsAdmin = adminDocSnap.exists();
                 
@@ -132,12 +132,12 @@ export default function DashboardLayout({
       setMounted(true);
   }, []);
 
-  const adminDocRef = useMemoFirebase(() => user && firestore ? doc(firestore, "roles_admin", user.uid) : null, [firestore, user]);
+  const adminDocRef = useMemoFirebase(() => user && firestore ? doc(firestore, "admins", user.uid) : null, [firestore, user]);
   const { data: adminDoc, isLoading: isAdminDocLoading } = useDoc(adminDocRef);
 
   useEffect(() => {
     if (adminDoc) {
-      setIsAdmin(true);
+      setIsAdmin(adminDoc.exists());
     } else {
       setIsAdmin(false);
     }

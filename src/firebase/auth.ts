@@ -1,4 +1,3 @@
-
 'use client';
 import {
   Auth,
@@ -28,10 +27,9 @@ export async function signInWithGoogle(auth: Auth, firestore: Firestore) {
     if (additionalInfo?.isNewUser) {
       const userRef = doc(firestore, 'users', user.uid);
       await setDoc(userRef, {
-        id: user.uid,
+        uid: user.uid,
+        name: user.displayName,
         email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
         role: 'user', // Default role for new users
         createdAt: serverTimestamp(),
       });

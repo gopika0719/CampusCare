@@ -1,63 +1,28 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --------------------------------------------------------------------------------
-    // Helper Functions
-    // --------------------------------------------------------------------------------
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-    
-    function isImmutableStudentId() {
-      return request.resource.data.studentId == resource.data.studentId;
-    }
-
-    // --------------------------------------------------------------------------------
-    // Collection Rules
-    // --------------------------------------------------------------------------------
-
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin(); // Allow admins to list users if needed
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if false; // Prevent client-side deletion
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /admins/{userId} {
+      allow read: if request.auth != null;
+      allow write: if false;
     }
 
     match /complaints/{complaintId} {
-      // Users can read their own complaints, Admins can read any complaint.
-      allow get: if (isOwner(resource.data.studentId)) || isAdmin();
-      // Admins can list all complaints for the dashboard.
-      allow list: if isAdmin();
-      // Any authenticated user can create a complaint.
-      allow create: if isSignedIn() && isOwner(request.resource.data.studentId);
-      // Only admins can update complaints (e.g., to change status).
-      // We also ensure the studentId cannot be changed after creation.
-      allow update: if isAdmin() && isImmutableStudentId();
-      // Deleting complaints from the client is disallowed.
-      allow delete: if false;
+      allow create: if request.auth != null;
+      allow read: if request.auth != null;
+
+      allow update, delete: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    match /roles_admin/{userId} {
-      // This collection is read-only from the client to check for admin status.
-      // Writes should only happen from the server or Firebase Console.
-      allow get: if isSignedIn();
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+    match /categories/{categoryId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
   }
 }
