@@ -35,6 +35,7 @@ export default function ComplaintsPage() {
 
   const complaintsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
+    // Query where the 'userId' field matches the current user's UID
     return query(collection(firestore, `complaints`), where("userId", "==", user.uid));
   }, [firestore, user]);
 
