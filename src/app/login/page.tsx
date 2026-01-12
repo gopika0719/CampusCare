@@ -43,7 +43,107 @@ function GoogleIcon(props: React.ComponentProps<'svg'>) {
         <path
           fill="#4CAF50"
           d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.658-3.317-11.28-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"
-g-4">
+        />
+        <path
+          fill="#1976D2"
+          d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C44.438,36.338,48,30.413,48,24c0-3.374-0.455-6.6-1.258-9.613L43.611,20.083z"
+        />
+      </svg>
+    )
+}
+
+export default function LoginPage() {
+    const bgImage = PlaceHolderImages.find(img => img.id === 'login-background');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const auth = useAuth();
+    const { user, isUserLoading } = useUser();
+    const router = useRouter();
+    const { toast } = useToast();
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    useEffect(() => {
+        if (!isUserLoading && user) {
+            router.push('/dashboard');
+        }
+    }, [user, isUserLoading, router]);
+
+    const handleLogin = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!email || !password) {
+            toast({
+                title: "Error",
+                description: "Please enter email and password.",
+                variant: "destructive"
+            });
+            return;
+        }
+        setIsSubmitting(true);
+        if(auth) {
+            initiateEmailSignIn(auth, email, password);
+        }
+    };
+    
+    const handleGoogleSignIn = async () => {
+        if (!auth) return;
+        setIsSubmitting(true);
+        const { user: googleUser, error } = await signInWithGoogle(auth, auth.firestore);
+        if (error) {
+             toast({
+                title: "Login Failed",
+                description: "Could not sign in with Google. Please try again.",
+                variant: "destructive"
+            });
+            setIsSubmitting(false);
+        } else if (googleUser) {
+             toast({
+                title: "Success",
+                description: "Logged in successfully.",
+            });
+            router.push('/dashboard');
+        }
+    }
+
+
+    return (
+        <div className="w-full h-screen lg:grid lg:grid-cols-2">
+            <div className="flex items-center justify-center py-12">
+                <div className="mx-auto grid w-[350px] gap-6">
+                    <div className="grid gap-2 text-center">
+                    <h1 className="text-3xl font-headline font-bold flex items-center justify-center gap-2">
+                        <Shield className="h-8 w-8 text-primary"/> CampusCare AI
+                    </h1>
+                    <p className="text-balance text-muted-foreground">
+                        Enter your credentials to access your account.
+                    </p>
+                    </div>
+                    <Card>
+                    <CardHeader>
+                        <CardTitle>Student Login</CardTitle>
+                        <CardDescription>
+                        Sign in to report issues and get support.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={handleLogin}>
+                            <div className="grid gap-4">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="email">Email</Label>
+                                    {mounted && <Input
+                                        id="email"
+                                        type="email"
+                                        placeholder="student@example.com"
+                                        required
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        disabled={isSubmitting}
+                                    />}
+                                </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="password">Password</Label>
                                     <div className="flex items-center">
@@ -93,8 +193,8 @@ g-4">
                             Sign up
                             </Link>
                         </div>
-                    </div>
-                    </div>
+                    </CardContent>
+                    </Card>
                 </div>
             </div>
             <div className="hidden bg-muted lg:block relative">
