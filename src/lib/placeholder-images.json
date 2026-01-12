@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "landing-hero",
+      "description": "Students walking on a college campus",
+      "imageUrl": "https://images.unsplash.com/photo-1620650764255-6797e68c7904?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzdHVkZW50JTIwY2FtcHVzfGVufDB8fHx8MTc2ODIwODk2N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "student campus"
+    },
+    {
+      "id": "user-avatar",
+      "description": "Generic user avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1640951613773-54706e06851d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8dXNlciUyMGF2YXRhcnxlbnwwfHx8fDE3NjgxMzg4MzF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "user avatar"
+    },
+    {
+      "id": "bot-avatar",
+      "description": "Friendly robot avatar for the AI chatbot",
+      "imageUrl": "https://images.unsplash.com/photo-1732020858816-93c130ab8f49?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxyb2JvdCUyMGF2YXRhcnxlbnwwfHx8fDE3NjgxMzYxMjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "robot avatar"
+    },
+    {
+      "id": "login-background",
+      "description": "Abstract background for login page",
+      "imageUrl": "https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMHBhdHRlcm58ZW58MHx8fHwxNzY4MTQyNTAzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract pattern"
+    },
+    {
+      "id": "report-issue-icon",
+      "description": "Icon representing issue reporting",
+      "imageUrl": "https://images.unsplash.com/photo-1765518440022-10242cc86895?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx0b29scyUyMHdyZW5jaHxlbnwwfHx8fDE3NjgxOTIxNDB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tools wrench"
+    },
+    {
+      "id": "chatbot-icon",
+      "description": "Icon representing the AI chatbot",
+      "imageUrl": "https://images.unsplash.com/photo-1643453157624-d5c83c5e5f3a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjaGF0JTIwYnViYmxlfGVufDB8fHx8MTc2ODE5MTMyMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chat bubble"
+    },
+    {
+      "id": "support-icon",
+      "description": "Icon representing mental health support",
+      "imageUrl": "https://images.unsplash.com/photo-1505455184862-554165e5f6ba?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxoZWFydCUyMGhhbmR8ZW58MHx8fHwxNzY4MjA4OTY3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "heart hand"
+    },
+    {
+      "id": "complaints-icon",
+      "description": "Icon representing complaints list",
+      "imageUrl": "https://images.unsplash.com/photo-1651823428149-e87c9160735f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxmaWxlJTIwbGlzdHxlbnwwfHx8fDE3NjgyMDg5Njd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "file list"
+    }
+  ]
 }
