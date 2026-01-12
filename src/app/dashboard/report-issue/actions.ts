@@ -23,7 +23,6 @@ type FormState = {
 };
 
 export async function reportIssueAction(
-  prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
     
@@ -68,9 +67,9 @@ export async function reportIssueAction(
         imageURL: photoDataUri || '',
     };
     
-    const docRef = await addDoc(complaintsCollectionRef, complaintData);
+    await addDoc(complaintsCollectionRef, complaintData);
 
-    return { message: `Successfully submitted complaint! Complaint ID: ${docRef.id}` };
+    return { message: `Successfully submitted complaint!` };
   } catch (error) {
     console.error("Error reporting issue:", error);
     return { message: "An error occurred while submitting your complaint." };

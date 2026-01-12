@@ -12,9 +12,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useFormStatus, useActionState } from "react-dom";
+import { useFormStatus } from "react-dom";
 import { reportIssueAction } from "./actions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
@@ -29,10 +29,6 @@ import {
 import { Input as CatInput } from "@/components/ui/input"
 
 
-const initialState = {
-  message: "",
-};
-
 function SubmitButton() {
   const { pending } = useFormStatus();
   return <Button type="submit" disabled={pending}>{pending ? "Submitting..." : "Submit Complaint"}</Button>;
@@ -42,7 +38,6 @@ const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-dete
 
 export default function ReportIssuePage() {
   const { user } = useUser();
-  const [state, formAction] = useActionState(reportIssueAction, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -50,24 +45,31 @@ export default function ReportIssuePage() {
   const [mounted, setMounted] = useState(false);
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
 
   useEffect(() => {
     setMounted(true);
   }, []);
+  
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSubmitting(true);
+    
+    const formData = new FormData(event.currentTarget);
+    const result = await reportIssueAction(formData);
 
-  useEffect(() => {
-    if (state.message) {
-      if(state.message.startsWith("Error:")) {
+    if (result.message) {
+      if(result.message.startsWith("Error:")) {
         toast({
           title: "Error",
-          description: state.message,
+          description: result.message,
           variant: "destructive",
         });
       } else {
         toast({
           title: "Success",
-          description: state.message,
+          description: result.message,
         });
         formRef.current?.reset();
         setPhotoPreview(null);
@@ -75,7 +77,8 @@ export default function ReportIssuePage() {
         setCustomCategory("");
       }
     }
-  }, [state, toast]);
+    setIsSubmitting(false);
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -111,7 +114,7 @@ export default function ReportIssuePage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} action={formAction} className="space-y-6">
+        <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
           <input type="hidden" name="userId" value={user?.uid || ''} />
           <input type="hidden" name="userEmail" value={user?.email || ''} />
           <div className="space-y-2">
@@ -166,7 +169,6 @@ export default function ReportIssuePage() {
                 />
             )}
             <input type="hidden" name="category" value={category === 'Other' ? customCategory : category} />
-             {state?.fields?.category && <p className="text-sm text-destructive">{state.fields.category}</p>}
           </div>
 
           <div className="space-y-2">
@@ -178,10 +180,9 @@ export default function ReportIssuePage() {
               rows={5}
               required
             />
-            {state?.fields?.description && <p className="text-sm text-destructive">{state.fields.description}</p>}
           </div>
 
-          <SubmitButton />
+          <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Submitting..." : "Submit Complaint"}</Button>
         </form>
       </CardContent>
     </Card>
