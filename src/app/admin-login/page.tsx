@@ -15,13 +15,12 @@ import Image from "next/image"
 import Link from "next/link"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { Shield, University } from "lucide-react"
-import { FormEvent, useState } from "react";
-import { useAuth, useDoc, useMemoFirebase } from "@/firebase";
+import { FormEvent, useState, useEffect } from "react";
+import { useAuth, useUser } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getFirestore } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc, getFirestore } from "firebase/firestore";
 
 export default function AdminLoginPage() {
   const bgImage = PlaceHolderImages.find(img => img.id === 'login-background');
@@ -29,9 +28,36 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const firestore = getFirestore();
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (!isUserLoading && user) {
+        const checkAdmin = async () => {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+
+            if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
+                 toast({
+                    title: "Success",
+                    description: "Admin login successful.",
+                });
+                router.push('/dashboard/admin');
+            } else {
+                await auth.signOut();
+                toast({
+                    title: "Access Denied",
+                    description: "You do not have admin privileges.",
+                    variant: "destructive",
+                });
+                setIsSubmitting(false);
+            }
+        };
+        checkAdmin();
+    }
+  }, [user, isUserLoading, firestore, auth, router, toast]);
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -46,35 +72,14 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
     
     try {
-        const userCredential = await auth.signInWithEmailAndPassword(email, password);
-        const user = userCredential.user;
-
-        if(user) {
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const userDocSnap = await userDocRef.get();
-
-            if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
-                toast({
-                    title: "Success",
-                    description: "Admin login successful.",
-                });
-                router.push('/dashboard/admin');
-            } else {
-                await auth.signOut();
-                toast({
-                    title: "Access Denied",
-                    description: "You do not have admin privileges.",
-                    variant: "destructive",
-                });
-            }
-        }
+        await initiateEmailSignIn(auth, email, password);
+        // The useEffect hook will handle redirection and role checking
     } catch (error: any) {
          toast({
             title: "Login Failed",
             description: error.message,
             variant: "destructive",
         });
-    } finally {
         setIsSubmitting(false);
     }
   };
