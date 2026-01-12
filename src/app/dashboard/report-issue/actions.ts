@@ -23,6 +23,7 @@ type FormState = {
 };
 
 export async function reportIssueAction(
+  prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
     
@@ -49,18 +50,31 @@ export async function reportIssueAction(
   let finalCategory = category;
 
   try {
+    const { firestore } = initializeFirebase();
     if (photoDataUri && category === 'Auto-detect') {
       const classificationResult = await classifyIssue({ photoDataUri });
       finalCategory = classificationResult.category;
+       // Also save to categories collection if it's a new one
+       const categoryDocRef = doc(firestore, 'categories', finalCategory.toLowerCase());
+       const categoryDoc = await getDoc(categoryDocRef);
+       if (!categoryDoc.exists()) {
+           await setDoc(categoryDocRef, { name: finalCategory });
+       }
     }
     
-    const { firestore } = initializeFirebase();
     const complaintsCollectionRef = collection(firestore, "complaints");
 
+    // Generate a unique complaint ID
+    const now = new Date();
+    const year = now.getFullYear();
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const complaintId = `CC-${year}-${randomSuffix}`;
+
     const complaintData = {
+        id: complaintId,
         userId: userId,
         userEmail: userEmail,
-        category: finalCategory === 'Auto-detect' ? 'Others' : finalCategory,
+        category: finalCategory,
         description: description,
         status: 'Submitted',
         createdAt: serverTimestamp(),
@@ -69,7 +83,7 @@ export async function reportIssueAction(
     
     await addDoc(complaintsCollectionRef, complaintData);
 
-    return { message: `Successfully submitted complaint!` };
+    return { message: `Successfully submitted complaint! Your complaint ID is ${complaintId}` };
   } catch (error) {
     console.error("Error reporting issue:", error);
     return { message: "An error occurred while submitting your complaint." };

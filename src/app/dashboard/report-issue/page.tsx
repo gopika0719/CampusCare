@@ -57,7 +57,7 @@ export default function ReportIssuePage() {
     setIsSubmitting(true);
     
     const formData = new FormData(event.currentTarget);
-    const result = await reportIssueAction(formData);
+    const result = await reportIssueAction({ message: "" }, formData);
 
     if (result.message) {
       if(result.message.startsWith("Error:")) {
