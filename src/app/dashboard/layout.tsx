@@ -82,7 +82,7 @@ export default function DashboardLayout({
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <Link href="/login" passHref>
+                        <Link href="/login">
                             <SidebarMenuButton tooltip="Logout">
                                 <LogOut />
                                 <span>Logout</span>
