@@ -39,38 +39,45 @@ export default function AdminLoginPage() {
   }, []);
 
   useEffect(() => {
-    if (!isUserLoading && user) {
-        const checkAdmin = async () => {
-            const userDocRef = doc(firestore, 'users', user.uid);
-            const userDocSnap = await getDoc(userDocRef);
+    if (!isSubmitting) return;
 
-            if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
-                 toast({
-                    title: "Success",
-                    description: "Admin login successful.",
-                });
-                router.push('/dashboard/admin');
-            } else {
-                if(auth) await auth.signOut();
-                toast({
-                    title: "Access Denied",
-                    description: "You do not have admin privileges.",
-                    variant: "destructive",
-                });
-                setIsSubmitting(false);
-            }
+    // Wait until auth state is processed
+    if (!isUserLoading) {
+      // Case 1: Login was successful, user object is available
+      if (user) {
+        const checkAdmin = async () => {
+          const adminDocRef = doc(firestore, 'roles_admin', user.uid);
+          const adminDocSnap = await getDoc(adminDocRef);
+
+          if (adminDocSnap.exists()) {
+            toast({
+              title: "Success",
+              description: "Admin login successful.",
+            });
+            router.push('/dashboard/admin');
+          } else {
+            // Not an admin, sign them out.
+            if(auth) await auth.signOut();
+            toast({
+              title: "Access Denied",
+              description: "You do not have admin privileges.",
+              variant: "destructive",
+            });
+          }
+          setIsSubmitting(false); // End submission process
         };
         checkAdmin();
-    } else if (!isUserLoading && !user && isSubmitting) {
-        // Handle failed login attempt
+      } else {
+        // Case 2: Login failed, user object is null
         toast({
-            title: "Login Failed",
-            description: "Invalid credentials. Please try again.",
-            variant: "destructive",
+          title: "Login Failed",
+          description: "Invalid credentials. Please try again.",
+          variant: "destructive",
         });
-        setIsSubmitting(false);
+        setIsSubmitting(false); // End submission process
+      }
     }
-  }, [user, isUserLoading, firestore, auth, router, toast, isSubmitting]);
+  }, [user, isUserLoading, isSubmitting, firestore, auth, router, toast]);
 
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();

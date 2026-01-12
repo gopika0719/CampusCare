@@ -16,7 +16,7 @@ import Link from "next/link"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { Shield, University } from "lucide-react"
 import { FormEvent, useState, useEffect } from "react";
-import { useAuth } from "@/firebase";
+import { useAuth, useUser } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +26,9 @@ export default function LoginPage() {
   const bgImage = PlaceHolderImages.find(img => img.id === 'login-background');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
@@ -34,6 +36,24 @@ export default function LoginPage() {
   useEffect(() => {
     setIsClient(true);
   }, []);
+
+  useEffect(() => {
+    // If login was attempted and failed (user is null), show an error.
+    if (isSubmitting && !isUserLoading && !user) {
+      toast({
+        title: "Login Failed",
+        description: "Invalid credentials. Please check your email and password.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false); // Reset submitting state
+    }
+    // If login is successful, the layout's protected route will handle redirection.
+    if (isSubmitting && !isUserLoading && user) {
+        setIsSubmitting(false);
+        router.push('/dashboard');
+    }
+  }, [user, isUserLoading, isSubmitting, toast, router]);
+
 
   const handleLogin = (e: FormEvent) => {
     e.preventDefault();
@@ -45,9 +65,8 @@ export default function LoginPage() {
         })
         return;
     }
+    setIsSubmitting(true);
     initiateEmailSignIn(auth, email, password);
-    // The onAuthStateChanged listener in FirebaseProvider will handle the redirect
-    router.push('/dashboard');
   };
 
   return (
@@ -73,6 +92,7 @@ export default function LoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      disabled={isSubmitting}
                   />}
                 </div>
                 <div className="grid gap-2">
@@ -91,10 +111,11 @@ export default function LoginPage() {
                       required 
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      disabled={isSubmitting}
                   />}
                 </div>
-                <Button type="submit" className="w-full">
-                    Login
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? 'Logging In...' : 'Login'}
                 </Button>
                  <Button variant="outline" className="w-full" asChild>
                     <Link href="/admin-login">Admin Login</Link>
