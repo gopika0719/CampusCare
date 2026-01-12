@@ -166,14 +166,14 @@ export default function AdminPage() {
                 {complaints && complaints.map((complaint) => (
                   <TableRow key={complaint.id}>
                     <TableCell className="font-medium">{complaint.id}</TableCell>
-                    <TableCell>{complaint.aiDetectedCategory}</TableCell>
+                    <TableCell>{complaint.category}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(complaint.status)}>
                         {complaint.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {complaint.timestamp ? new Date(complaint.timestamp.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
+                      {complaint.createdAt ? new Date(complaint.createdAt.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
                     </TableCell>
                     <TableCell>
                        <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(complaint)}>Update</Button>

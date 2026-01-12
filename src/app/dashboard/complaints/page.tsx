@@ -35,7 +35,7 @@ export default function ComplaintsPage() {
 
   const complaintsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, `complaints`), where("studentId", "==", user.uid));
+    return query(collection(firestore, `complaints`), where("userId", "==", user.uid));
   }, [firestore, user]);
 
   const { data: userComplaints, isLoading } = useCollection<Complaint>(complaintsQuery);
@@ -90,14 +90,14 @@ export default function ComplaintsPage() {
                 userComplaints.map((complaint) => (
                     <TableRow key={complaint.id}>
                         <TableCell className="font-medium">{complaint.id}</TableCell>
-                        <TableCell>{complaint.aiDetectedCategory}</TableCell>
+                        <TableCell>{complaint.category}</TableCell>
                         <TableCell>
                         <Badge variant={getStatusVariant(complaint.status)}>
                             {complaint.status}
                         </Badge>
                         </TableCell>
                         <TableCell>
-                        {complaint.timestamp ? new Date(complaint.timestamp.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
+                        {complaint.createdAt ? new Date(complaint.createdAt.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
                         </TableCell>
                         <TableCell className="text-right">
                             <Button variant="ghost" size="icon" asChild>

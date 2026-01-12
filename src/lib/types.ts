@@ -3,12 +3,13 @@ import { Timestamp } from "firebase/firestore";
 
 export type Complaint = {
   id: string;
-  studentId: string;
-  complaintText: string;
-  aiDetectedCategory: 'IT' | 'Maintenance' | 'Hostel' | 'Cleaning' | 'Others' | 'Mental Health' | string;
-  timestamp: Timestamp;
+  userId: string;
+  userEmail: string;
+  description: string;
+  category: 'IT' | 'Maintenance' | 'Hostel' | 'Cleaning' | 'Others' | 'Mental Health' | string;
+  createdAt: Timestamp;
   status: 'Submitted' | 'In Progress' | 'Resolved';
-  imageUri?: string;
+  imageURL?: string;
 };
 
 export type ChartData = {

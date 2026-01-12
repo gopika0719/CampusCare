@@ -12,9 +12,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useFormStatus } from "react-dom";
+import { useFormStatus, useActionState } from "react-dom";
 import { reportIssueAction } from "./actions";
-import { useEffect, useRef, useState, useActionState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Upload, X } from "lucide-react";
@@ -113,6 +113,7 @@ export default function ReportIssuePage() {
       <CardContent>
         <form ref={formRef} action={formAction} className="space-y-6">
           <input type="hidden" name="userId" value={user?.uid || ''} />
+          <input type="hidden" name="userEmail" value={user?.email || ''} />
           <div className="space-y-2">
             <Label htmlFor="photo">Upload Photo (Optional)</Label>
             <Input id="photo" name="photo" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />
