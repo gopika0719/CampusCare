@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Badge } from "@/components/ui/badge";
@@ -38,8 +39,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "rec
 import type { ChartConfig } from "@/components/ui/chart";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collectionGroup, query, doc, updateDoc } from "firebase/firestore";
-import { useMemo } from "react";
-import { format } from 'date-fns';
+import { useEffect, useState } from "react";
 
 const chartConfig: ChartConfig = {
   value: {
@@ -61,8 +61,14 @@ const resolutionChartConfig: ChartConfig = {
 
 export default function AdminPage() {
   const firestore = useFirestore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
     return query(collectionGroup(firestore, 'complaints'));
   }, [firestore]);
 
@@ -82,15 +88,19 @@ export default function AdminPage() {
   };
 
   const handleUpdateStatus = async (complaint: Complaint) => {
+    if (!firestore || !complaint.studentId || !complaint.id) return;
+
     const statusOrder: Complaint['status'][] = ['Submitted', 'In Progress', 'Resolved'];
     const currentStatusIndex = statusOrder.indexOf(complaint.status);
     const nextStatus = statusOrder[(currentStatusIndex + 1) % statusOrder.length];
     
-    if (complaint.studentId && complaint.id) {
-        const complaintRef = doc(firestore, 'users', complaint.studentId, 'complaints', complaint.id);
-        await updateDoc(complaintRef, { status: nextStatus });
-    }
+    const complaintRef = doc(firestore, 'users', complaint.studentId, 'complaints', complaint.id);
+    await updateDoc(complaintRef, { status: nextStatus });
   };
+  
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <Tabs defaultValue="complaints">
@@ -158,7 +168,7 @@ export default function AdminPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {complaint.timestamp ? format(complaint.timestamp.toDate(), 'dd/MM/yyyy') : 'N/A'}
+                      {complaint.timestamp ? new Date(complaint.timestamp.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
                     </TableCell>
                     <TableCell>
                        <Button variant="outline" size="sm" onClick={() => handleUpdateStatus(complaint)}>Update</Button>
@@ -242,3 +252,4 @@ export default function AdminPage() {
     </Tabs>
   );
 }
+

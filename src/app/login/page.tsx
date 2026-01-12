@@ -31,26 +31,25 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [isClient, setIsClient] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
+    setMounted(true);
   }, []);
 
   useEffect(() => {
-    // If login was attempted and failed (user is null), show an error.
-    if (isSubmitting && !isUserLoading && !user) {
-      toast({
-        title: "Login Failed",
-        description: "Invalid credentials. Please check your email and password.",
-        variant: "destructive",
-      });
-      setIsSubmitting(false); // Reset submitting state
-    }
-    // If login is successful, the layout's protected route will handle redirection.
-    if (isSubmitting && !isUserLoading && user) {
+    if (isSubmitting && !isUserLoading) {
+      if(user) {
         setIsSubmitting(false);
         router.push('/dashboard');
+      } else {
+        toast({
+          title: "Login Failed",
+          description: "Invalid credentials. Please check your email and password.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+      }
     }
   }, [user, isUserLoading, isSubmitting, toast, router]);
 
@@ -66,7 +65,9 @@ export default function LoginPage() {
         return;
     }
     setIsSubmitting(true);
-    initiateEmailSignIn(auth, email, password);
+    if(auth) {
+        initiateEmailSignIn(auth, email, password);
+    }
   };
 
   return (
@@ -85,7 +86,7 @@ export default function LoginPage() {
             <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
-                  {isClient && <Input
+                  {mounted && <Input
                       id="email"
                       type="email"
                       placeholder="m@example.com"
@@ -105,7 +106,7 @@ export default function LoginPage() {
                       Forgot your password?
                       </Link>
                   </div>
-                  {isClient && <Input 
+                  {mounted && <Input 
                       id="password" 
                       type="password" 
                       required 

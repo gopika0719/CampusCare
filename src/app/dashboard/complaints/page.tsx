@@ -1,3 +1,4 @@
+
 "use client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,16 +21,20 @@ import type { Complaint } from "@/lib/types";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useUser, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
-import { useMemo } from "react";
-import { format } from "date-fns";
+import { collection, query } from "firebase/firestore";
+import { useEffect, useState } from "react";
 
 export default function ComplaintsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const complaintsQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/complaints`));
   }, [firestore, user]);
 
@@ -47,6 +52,10 @@ export default function ComplaintsPage() {
         return "outline";
     }
   };
+  
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <Card>
@@ -88,7 +97,7 @@ export default function ComplaintsPage() {
                         </Badge>
                         </TableCell>
                         <TableCell>
-                        {complaint.timestamp ? format(complaint.timestamp.toDate(), 'dd/MM/yyyy') : 'N/A'}
+                        {complaint.timestamp ? new Date(complaint.timestamp.seconds * 1000).toLocaleDateString("en-GB") : 'N/A'}
                         </TableCell>
                         <TableCell className="text-right">
                             <Button variant="ghost" size="icon" asChild>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,11 @@ export default function ReportIssuePage() {
   const formRef = useRef<HTMLFormElement>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (state.message) {
@@ -71,6 +77,10 @@ export default function ReportIssuePage() {
       if(fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+  }
+  
+  if (!mounted) {
+    return null;
   }
 
   return (

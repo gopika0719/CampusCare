@@ -20,7 +20,8 @@ import { useAuth, useUser } from "@/firebase";
 import { initiateEmailSignIn } from "@/firebase/non-blocking-login";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 
 export default function AdminLoginPage() {
   const bgImage = PlaceHolderImages.find(img => img.id === 'login-background');
@@ -29,52 +30,58 @@ export default function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
-  const firestore = getFirestore();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const [isClient, setIsClient] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
+    setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!isSubmitting) return;
+    if (!isSubmitting || !auth) return;
 
-    // Wait until auth state is processed
     if (!isUserLoading) {
-      // Case 1: Login was successful, user object is available
       if (user) {
         const checkAdmin = async () => {
           const adminDocRef = doc(firestore, 'roles_admin', user.uid);
-          const adminDocSnap = await getDoc(adminDocRef);
+          try {
+            const adminDocSnap = await getDoc(adminDocRef);
 
-          if (adminDocSnap.exists()) {
-            toast({
-              title: "Success",
-              description: "Admin login successful.",
-            });
-            router.push('/dashboard/admin');
-          } else {
-            // Not an admin, sign them out.
-            if(auth) await auth.signOut();
-            toast({
-              title: "Access Denied",
-              description: "You do not have admin privileges.",
-              variant: "destructive",
-            });
+            if (adminDocSnap.exists()) {
+              toast({
+                title: "Success",
+                description: "Admin login successful.",
+              });
+              router.push('/dashboard/admin');
+            } else {
+              await auth.signOut();
+              toast({
+                title: "Access Denied",
+                description: "You do not have admin privileges.",
+                variant: "destructive",
+              });
+            }
+          } catch (error) {
+              await auth.signOut();
+              toast({
+                title: "Error",
+                description: "Failed to verify admin status.",
+                variant: "destructive",
+              });
+          } finally {
+             setIsSubmitting(false);
           }
-          setIsSubmitting(false); // End submission process
         };
         checkAdmin();
       } else {
-        // Case 2: Login failed, user object is null
         toast({
           title: "Login Failed",
           description: "Invalid credentials. Please try again.",
           variant: "destructive",
         });
-        setIsSubmitting(false); // End submission process
+        setIsSubmitting(false);
       }
     }
   }, [user, isUserLoading, isSubmitting, firestore, auth, router, toast]);
@@ -90,9 +97,9 @@ export default function AdminLoginPage() {
         return;
     }
     setIsSubmitting(true);
-    
-    // The initiation is non-blocking. The useEffect hook above will handle the result.
-    initiateEmailSignIn(auth, email, password);
+    if(auth) {
+        initiateEmailSignIn(auth, email, password);
+    }
   };
 
 
@@ -112,7 +119,7 @@ export default function AdminLoginPage() {
             <div className="grid gap-4">
                 <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                {isClient && <Input
+                {mounted && <Input
                     id="email"
                     type="email"
                     placeholder="admin@example.com"
@@ -124,7 +131,7 @@ export default function AdminLoginPage() {
                 </div>
                 <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
-                {isClient && <Input 
+                {mounted && <Input 
                     id="password" 
                     type="password" 
                     required 
