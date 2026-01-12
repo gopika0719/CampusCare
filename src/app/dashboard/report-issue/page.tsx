@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { reportIssueAction } from "./actions";
 import { useEffect, useRef, useState, FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
@@ -25,7 +23,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input as CatInput } from "@/components/ui/input"
+import { Input as CatInput } from "@/components/ui/input";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/firebase/client";
 
 
 export default function ReportIssuePage() {
@@ -38,6 +38,7 @@ export default function ReportIssuePage() {
   const [category, setCategory] = useState("");
   const [customCategory, setCustomCategory] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [description, setDescription] = useState("");
 
   const defaultCategories = ["Hostel", "IT", "Maintenance", "Cleaning", "Auto-detect"];
 
@@ -47,34 +48,39 @@ export default function ReportIssuePage() {
   
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!event.currentTarget.checkValidity()) {
-        event.currentTarget.reportValidity();
+    if (!user) {
+        toast({ title: "Error", description: "You must be logged in to submit a complaint.", variant: "destructive" });
         return;
     }
+    if (!description) {
+        toast({ title: "Error", description: "Description is required.", variant: "destructive" });
+        return;
+    }
+
     setIsSubmitting(true);
     
-    const formData = new FormData(event.currentTarget);
-    const result = await reportIssueAction({ message: "" }, formData);
+    const finalCategory = category === 'Other' ? customCategory : category;
 
-    if (result.message) {
-      if(result.message.startsWith("Error:")) {
-        toast({
-          title: "Error",
-          description: result.message,
-          variant: "destructive",
+    try {
+        await addDoc(collection(db, "complaints"), {
+            uid: user.uid,
+            category: finalCategory,
+            description,
+            status: "Submitted",
+            createdAt: serverTimestamp(),
+            ...(photoPreview && { imageURL: photoPreview })
         });
-      } else {
-        toast({
-          title: "Success",
-          description: result.message,
-        });
+        toast({ title: "Success", description: "Your complaint has been submitted."});
         formRef.current?.reset();
+        setDescription("");
         setPhotoPreview(null);
         setCategory("");
         setCustomCategory("");
-      }
+    } catch (error: any) {
+        toast({ title: "Error submitting complaint", description: error.message, variant: "destructive" });
+    } finally {
+        setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,8 +118,6 @@ export default function ReportIssuePage() {
       </CardHeader>
       <CardContent>
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
-          <input type="hidden" name="userId" value={user?.uid || ''} />
-          <input type="hidden" name="userEmail" value={user?.email || ''} />
           <div className="space-y-2">
             <Label htmlFor="photo">Upload Photo (Optional)</Label>
             <Input id="photo" name="photo" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />
@@ -138,12 +142,11 @@ export default function ReportIssuePage() {
                 )}
               </CardContent>
             </Card>
-            {photoPreview && <input type="hidden" name="photoDataUri" value={photoPreview} />}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="category">Category</Label>
-            <Select name="category-select" onValueChange={setCategory} value={category} required>
+            <Select onValueChange={setCategory} value={category} required>
                 <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
@@ -166,7 +169,6 @@ export default function ReportIssuePage() {
                     required
                 />
             )}
-            <input type="hidden" name="category" value={category === 'Other' ? customCategory : category} />
           </div>
 
           <div className="space-y-2">
@@ -178,6 +180,8 @@ export default function ReportIssuePage() {
               rows={5}
               required
               minLength={10}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
 

@@ -20,13 +20,13 @@ import {
 import type { Complaint } from "@/lib/types";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useUser, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useUser, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import { db } from "@/firebase/client";
 
 export default function ComplaintsPage() {
   const { user } = useUser();
-  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -34,10 +34,9 @@ export default function ComplaintsPage() {
   }, []);
 
   const complaintsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    // Query where the 'userId' field matches the current user's UID
-    return query(collection(firestore, `complaints`), where("userId", "==", user.uid));
-  }, [firestore, user]);
+    if (!user || !db) return null;
+    return query(collection(db, `complaints`), where("uid", "==", user.uid));
+  }, [db, user]);
 
   const { data: userComplaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
